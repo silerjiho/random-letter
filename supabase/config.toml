@@ -1,0 +1,3 @@
+[functions.send-letter]
+# the function checks the access token itself (auth.getUser), and CORS preflight has no token
+verify_jwt = false

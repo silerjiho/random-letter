@@ -1,0 +1,21 @@
+/* Colors, fonts, spacing and radius: change the look here. */
+:root {
+  --bg: #fdfdfb;
+  --surface: #fff;
+  --ink: #1c1c1c;
+  --soft: #6d6b66;
+  --line: #e4e3de;
+  --red: #d8433f;
+  --danger: #b4231f;
+  --font-hand: 'Nanum Pen Script', cursive;
+  --font-ui: 'IBM Plex Sans KR', sans-serif;
+  --space-1: 0.5rem;
+  --space-2: 1rem;
+  --space-3: 1.75rem;
+  --space-4: 3.5rem;
+  --radius: 0.7rem;
+  --radius-pill: 2rem;
+  --column: 32rem;
+  --page: 46rem;
+  --hand-line: 2.55rem;
+}

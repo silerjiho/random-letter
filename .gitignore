@@ -1,0 +1,10 @@
+node_modules/
+dist/
+private/
+screenshots/
+.env
+.env.*
+!.env.example
+.claude/
+*.tsbuildinfo
+.vitest/
