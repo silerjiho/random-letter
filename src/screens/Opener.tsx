@@ -12,7 +12,6 @@ export function Opener({ api, remaining, onChange }: Props) {
   const [letter, setLetter] = useState<Letter | null>(null)
   const [opening, setOpening] = useState(false)
   const [empty, setEmpty] = useState(false)
-  const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
   const shown = useRef<HTMLDivElement>(null)
 
@@ -23,7 +22,6 @@ export function Opener({ api, remaining, onChange }: Props) {
   const open = async () => {
     setOpening(true)
     setError('')
-    setNotice('')
     try {
       const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
       const [result] = await Promise.all([api.open(), new Promise((r) => setTimeout(r, still ? 0 : OPEN_MS))])
@@ -41,15 +39,7 @@ export function Opener({ api, remaining, onChange }: Props) {
     return (
       <section aria-label="방금 연 편지">
         <div ref={shown} tabIndex={-1} className="arrived">
-          <LetterCard
-            api={api}
-            letter={letter}
-            onReported={() => {
-              setLetter(null)
-              setNotice('신고한 편지를 숨겼어요.')
-              void onChange()
-            }}
-          />
+          <LetterCard api={api} letter={letter} />
         </div>
         {remaining > 0 && (
           <p className="center">
@@ -71,7 +61,6 @@ export function Opener({ api, remaining, onChange }: Props) {
 
   return (
     <section className="center" aria-labelledby="open-title">
-      {notice && <p role="status">{notice}</p>}
       {canOpen ? (
         <button
           type="button"

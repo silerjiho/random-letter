@@ -11,7 +11,6 @@ function setup(overrides: Partial<SendDeps> = {}) {
   }
   const deps: SendDeps = {
     userId: async () => 'user-1',
-    isMember: async () => true,
     wordFilters: async () => [{ word: '시발', allowed: false }],
     ...mocks,
     ...overrides,
@@ -63,9 +62,8 @@ describe('send-letter', () => {
     expect(deps.upload).not.toHaveBeenCalled()
   })
 
-  it('rejects anonymous and outside users', async () => {
+  it('rejects a request without a valid user', async () => {
     expect((await setup({ userId: async () => null }).send('hi')).status).toBe(401)
-    expect((await setup({ isMember: async () => false }).send('hi')).status).toBe(403)
   })
 
   it('removes the image when saving fails and does not leak the reason', async () => {

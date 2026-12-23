@@ -11,25 +11,21 @@ export function supabaseApi(url: string, anonKey: string): Api {
     return data as T
   }
 
+  const signIn = async () => {
+    const { data, error } = await client.auth.getSession()
+    // never replace a stored user just because refreshing it failed: that would lose their letters
+    if (error) throw new Error('connect')
+    if (data.session) return
+    if ((await client.auth.signInAnonymously()).error) throw new Error('connect')
+  }
+  // shared, so two callers at once cannot create two users
+  let connecting: Promise<void> | null = null
+
   return {
-    signedIn: async () => !!(await client.auth.getSession()).data.session,
-    signIn: async () => {
-      const { error } = await client.auth.signInWithOAuth({
-        provider: 'google',
-        options: {
-          redirectTo: window.location.origin + import.meta.env.BASE_URL,
-          queryParams: { prompt: 'select_account' },
-        },
-      })
-      if (error) throw new Error('failed')
-    },
-    signOut: async () => {
-      await client.auth.signOut()
-    },
+    connect: () => (connecting ??= signIn().finally(() => (connecting = null))),
     status: () => rpc('my_status'),
     open: () => rpc('open_letter'),
     inbox: () => rpc('inbox'),
-    report: (id) => rpc('report_letter', { p_letter_id: id }),
     image: async (path) => {
       const { data, error } = await client.storage.from('letter-images').download(path)
       if (error) throw new Error('failed')

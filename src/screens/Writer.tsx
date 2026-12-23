@@ -93,7 +93,7 @@ export function Writer({ api, onSent }: { api: Api; onSent: () => Promise<void> 
           </div>
         </div>
         <p id="anonymity" className="soft note">
-          받는 사람에게는 익명이지만, 신고되면 운영자가 작성자를 확인할 수 있어요.
+          이름 없이 전달돼요. 회사 기밀이나 개인정보는 적지 말아 주세요.
         </p>
         {error && <p role="alert">{error}</p>}
         <p role="status" className="center">

@@ -8,18 +8,14 @@ export type Letter = {
 
 export type OpenResult = { status: 'opened'; letter: Letter } | { status: 'limit' | 'empty' }
 
-/** Failures throw an Error whose message is a short code such as "profanity" or "not_allowed". */
+/** Failures throw an Error whose message is a short code such as "profanity" or "too_long". */
 export type Api = {
-  /** Sign-in choices for the dev backend; absent in production. */
-  devUsers?: string[]
-  signedIn: () => Promise<boolean>
-  signIn: (devUser?: string) => Promise<void>
-  signOut: () => Promise<void>
+  /** Signs this browser in anonymously, once; later visits reuse the same user. */
+  connect: () => Promise<void>
   status: () => Promise<{ remaining: number }>
   open: () => Promise<OpenResult>
   inbox: () => Promise<Letter[]>
   image: (path: string) => Promise<Blob>
-  report: (id: string) => Promise<void>
   send: (body: string, image: Blob | null) => Promise<void>
 }
 

@@ -7,7 +7,6 @@ const MAX_REQUEST = 1024 * 1024
 
 export type SendDeps = {
   userId: (request: Request) => Promise<string | null>
-  isMember: (uid: string) => Promise<boolean>
   wordFilters: () => Promise<WordFilter[]>
   upload: (path: string, bytes: Uint8Array<ArrayBuffer>) => Promise<void>
   remove: (path: string) => Promise<void>
@@ -32,7 +31,6 @@ export async function handleSend(request: Request, deps: SendDeps): Promise<Resp
   try {
     const uid = await deps.userId(request)
     if (!uid) return reply(401, 'unauthorized')
-    if (!(await deps.isMember(uid))) return reply(403, 'not_allowed')
 
     if (Number(request.headers.get('content-length')) > MAX_REQUEST) return reply(413, 'image_too_large')
     const form = await request.formData().catch(() => null)

@@ -9,19 +9,14 @@ let conns: pg.Client[]
 beforeAll(async () => {
   db = await startPg()
   conns = await Promise.all(Array.from({ length: 8 }, () => db.connect()))
-  await db.admin.query("insert into public.app_config values ('allowed_domain', 'example.com')")
 }, 120_000)
 afterAll(() => db.stop(), 60_000)
 beforeEach(async () => {
-  await db.admin.query('truncate public.letters, public.deliveries, public.reports, storage.objects, auth.users cascade')
+  await db.admin.query('truncate public.letters, public.deliveries, storage.objects, auth.users cascade')
 })
 
-async function user(email = `${crypto.randomUUID()}@example.com`, providers = ['google'], confirmed = true) {
-  const { rows } = await db.admin.query(
-    'insert into auth.users (email, email_confirmed_at, raw_app_meta_data) values ($1, $2, $3) returning id',
-    [email, confirmed ? new Date() : null, { providers }],
-  )
-  return rows[0].id as string
+async function user() {
+  return (await db.admin.query('insert into auth.users default values returning id')).rows[0].id as string
 }
 const seeds = (n: number) =>
   db.admin.query("insert into public.letters (body) select 'seed ' || g from generate_series(1, $1::int) g", [n])
@@ -128,7 +123,7 @@ describe('author stays unknown', () => {
 })
 
 describe('direct access is denied', () => {
-  const tables = ['app_config', 'letters', 'deliveries', 'reports', 'word_filters']
+  const tables = ['letters', 'deliveries', 'word_filters']
   it.each(tables)('cannot select, change or delete %s', async (table) => {
     const me = await user()
     for (const sql of [`select * from public.${table}`, `delete from public.${table}`, `insert into public.${table} default values`]) {
@@ -140,7 +135,6 @@ describe('direct access is denied', () => {
   it('cannot call server-only functions', async () => {
     const me = await user()
     await expect(call(me, "select public.create_letter($1, 'x', null)", [me])).rejects.toThrow('permission denied')
-    await expect(call(me, 'select public.is_member($1)', [me])).rejects.toThrow('permission denied')
     await expect(call(me, 'select public.remaining_opens($1)', [me])).rejects.toThrow('permission denied')
     await expect(asRole(conns[0]!, 'anon', null, () => conns[0]!.query('select public.open_letter()'))).rejects.toThrow(
       'permission denied',
@@ -160,13 +154,10 @@ describe('images', () => {
     await db.admin.query("insert into storage.objects (bucket_id, name) values ('letter-images', 'x.jpg')")
     await write(author, 'pic', 'x.jpg')
     expect(await visible(reader)).toHaveLength(0)
-    const opened = await open(reader)
+    await open(reader)
     expect(await visible(reader)).toHaveLength(1)
     expect(await visible(author)).toHaveLength(1)
     expect(await visible(stranger)).toHaveLength(0)
-
-    await call(reader, 'select public.report_letter($1)', [opened.letter!.id])
-    expect(await visible(reader)).toHaveLength(0)
   })
 
   it('cannot be written or deleted by clients', async () => {
@@ -180,68 +171,29 @@ describe('images', () => {
   })
 })
 
-describe('allowed domain', () => {
-  it.each([
-    ['another domain', 'a@other.com', ['google'], true],
-    ['a look-alike domain', 'a@example.com.evil.com', ['google'], true],
-    ['a subdomain', 'a@sub.example.com', ['google'], true],
-    ['a password account', 'a@example.com', ['email'], true],
-    ['an unconfirmed address', 'a@example.com', ['google'], false],
-  ])('denies %s', async (_name, email, providers, confirmed) => {
-    const uid = await user(email, providers, confirmed)
-    await seeds(1)
-    for (const sql of ['select public.my_status()', 'select public.open_letter()', 'select * from public.inbox()']) {
-      await expect(call(uid, sql)).rejects.toThrow('not_allowed')
-    }
-    await expect(write(uid)).rejects.toThrow('not_allowed')
-  })
+describe('without a user id', () => {
+  it.each(['select public.my_status()', 'select public.open_letter()', 'select * from public.inbox()'])(
+    'denies %s',
+    async (query) => {
+      await seeds(1)
+      await expect(call(null, query)).rejects.toThrow('unauthorized')
+    },
+  )
 
-  it('denies everyone while no domain is configured', async () => {
-    const me = await user()
-    await db.admin.query('delete from public.app_config')
-    await expect(open(me)).rejects.toThrow('not_allowed')
-    await db.admin.query("insert into public.app_config values ('allowed_domain', 'example.com')")
-  })
-
-  it('blocks sign-up from other domains in the auth hook', async () => {
-    const hook = async (email: string) =>
-      (await db.admin.query('select public.before_user_created($1) as r', [{ user: { email } }])).rows[0].r
-    expect(await hook('a@EXAMPLE.com')).toEqual({})
-    expect((await hook('a@other.com')).error.http_code).toBe(403)
+  it('cannot create a letter, which would pass as a default one', async () => {
+    await expect(
+      asRole(conns[0]!, 'service_role', null, () => conns[0]!.query("select public.create_letter(null, 'x', null)")),
+    ).rejects.toThrow('unauthorized')
   })
 })
 
-describe('report', () => {
-  it('hides the letter at once and records it', async () => {
+describe('operator deletes a letter', () => {
+  it('removes it from the inbox as well', async () => {
     const [author, reader] = [await user(), await user()]
-    await write(author, 'rude')
+    await write(author, 'remove me')
     const id = (await open(reader)).letter!.id
-    await call(reader, 'select public.report_letter($1)', [id])
+    await db.admin.query('delete from public.letters where id = $1', [id])
     expect(await inbox(reader)).toHaveLength(0)
-    expect((await db.admin.query('select letter_id, reporter_id from public.reports')).rows).toEqual([
-      { letter_id: id, reporter_id: reader },
-    ])
-  })
-
-  it('hides a default letter only from the person who reported it', async () => {
-    const [a, b, c] = [await user(), await user(), await user()]
-    await seeds(1)
-    const id = (await open(a)).letter!.id
-    await open(b)
-    await call(a, 'select public.report_letter($1)', [id])
-    expect(await inbox(a)).toHaveLength(0)
-    expect(await inbox(b)).toHaveLength(1)
-    expect((await open(c)).letter?.id).toBe(id)
-    expect((await db.admin.query('select letter_id, reporter_id from public.reports')).rows).toEqual([
-      { letter_id: id, reporter_id: a },
-    ])
-  })
-
-  it('only works on a letter you received', async () => {
-    const [author, stranger] = [await user(), await user()]
-    await write(author)
-    const id = (await db.admin.query('select id from public.letters')).rows[0].id
-    await expect(call(stranger, 'select public.report_letter($1)', [id])).rejects.toThrow('not_found')
   })
 })
 

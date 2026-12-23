@@ -24,7 +24,6 @@ Deno.serve((request) =>
       const { data } = await db.auth.getUser(token)
       return data.user?.id ?? null
     },
-    isMember: async (uid) => check(await db.rpc('is_member', { p_uid: uid })) === true,
     wordFilters: async () => check(await db.from('word_filters').select('word, allowed').limit(10000)) ?? [],
     upload: async (path, bytes) => {
       check(await bucket().upload(path, bytes, { contentType: 'image/jpeg' }))
