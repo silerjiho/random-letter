@@ -30,6 +30,16 @@ npm run build
 
 Windows에서 dev 서버를 강제 종료하면 임시 `postgres.exe`가 남을 수 있습니다. 작업 관리자에서 끝내고 `rl-pg-*` 임시 폴더를 지우면 됩니다(폴더 안의 `native` 링크를 먼저 지우세요).
 
+### 실제 Supabase에 붙여 실행
+
+`.env.real`(git 제외)에 `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`(publishable 키)를 넣고 실행합니다.
+
+```sh
+npx vite --mode real --port 5190
+```
+
+`.env`에 넣으면 켜져 있는 모든 dev 서버가 실제 프로젝트로 바뀌니 `.env.real`을 쓰세요.
+
 ## 기본 편지와 금칙어
 
 저장소에 올리지 않고 `private/`(git 제외)에 둡니다.
@@ -48,20 +58,36 @@ npm run load-private   # private/load.sql 생성
 ### 1. Supabase
 
 1. [supabase.com](https://supabase.com)에서 가입하고 Free 플랜 프로젝트를 만듭니다.
-2. 프로젝트 ref(대시보드 주소의 `/project/<ref>`)를 확인하고 실행합니다.
+2. 저장소 폴더에서 로그인하고 연결합니다. `<ref>`는 대시보드 주소의 `/project/<ref>`입니다.
 
    ```sh
    npx supabase login
    npx supabase link --project-ref <ref>
-   npx supabase db push
-   npx supabase functions deploy send-letter
    ```
 
-3. 위의 `private/load.sql`을 SQL Editor에서 실행합니다.
-4. **Authentication → Sign In / Providers**에서 **Allow anonymous sign-ins**를 켭니다. 켜지 않으면 첫 화면에서 연결 오류가 납니다. Email 로그인은 쓰지 않으므로 끕니다.
-5. **Authentication → Rate Limits**에서 익명 로그인 한도를 확인합니다. 기본값은 **IP 주소당 시간당 30회**입니다([Supabase 문서](https://supabase.com/docs/guides/auth/rate-limits), 2026년 12월 확인). 사무실에서 같은 IP를 쓰면 처음 접속하는 31번째 사람부터 잠시 막히므로, 인원에 맞게 올리세요(예: 200). 한 번 들어온 브라우저는 다시 만들지 않습니다.
-6. CAPTCHA는 켜지 마세요. 이 앱은 CAPTCHA 토큰을 보내지 않아 로그인이 실패합니다.
-7. **Project Settings → API**에서 Project URL과 anon(publishable) 키를 복사합니다. `service_role` 키는 어디에도 넣지 않습니다(Edge Function에는 자동으로 들어갑니다).
+3. 무엇이 적용될지 먼저 보고 적용합니다.
+
+   ```sh
+   npx supabase db push --dry-run
+   npx supabase db push
+   npx supabase functions deploy send-letter --use-api   # Docker 불필요
+   npm run load-private
+   npx supabase db query --remote -f private/load.sql
+   ```
+
+4. 로그인 설정은 `supabase/config.toml`에 있습니다. 차이를 확인한 뒤 올립니다. 파일에 적은 항목만 바뀝니다.
+
+   ```sh
+   npx supabase config diff
+   npx supabase config push
+   ```
+
+   - 익명 로그인 켜기
+   - 익명 로그인 한도를 **IP 주소당 시간당 200회**로 올리기(기본값 30, [Supabase 문서](https://supabase.com/docs/guides/auth/rate-limits)). 사무실에서 같은 IP를 쓰면 이 한도를 함께 씁니다. 한 번 들어온 브라우저는 다시 만들지 않습니다.
+   - Email 로그인 끄기
+
+5. CAPTCHA는 켜지 마세요. 이 앱은 CAPTCHA 토큰을 보내지 않아 로그인이 실패합니다.
+6. **Project Settings → API keys**에서 Project URL과 publishable 키를 복사합니다. secret(`service_role`) 키는 어디에도 넣지 않습니다(Edge Function에는 자동으로 들어갑니다).
 
 익명 계정을 정리하는 SQL(`delete from auth.users where is_anonymous ...`)은 실행하지 마세요. 그 사람이 쓴 편지와 받은 목록까지 함께 지워집니다.
 
@@ -76,23 +102,19 @@ npm run load-private   # private/load.sql 생성
 
 ### 배포 후 확인
 
-- 로그인 없이 첫 화면이 열리는지
-- 편지 열기 → 사진 붙여 보내기 → 다른 브라우저(또는 시크릿 창)에서 받기
-- 비속어가 막히는지
-- 저장된 이미지에 업로더가 남지 않는지(`owner`, `owner_id`가 비어 있어야 합니다):
-  `select name, owner, owner_id from storage.objects where bucket_id = 'letter-images';`
+- 배포 주소에서 첫 화면이 열리고 편지 열기, 보내기가 되는지(새로고침 포함)
 
 Actions의 `npm test`가 DB를 띄우지 못해 실패하면, `deploy.yml`의 해당 줄을 `npx vitest run tests/profanity.test.ts tests/send.test.ts`로 바꾸고 DB 테스트는 로컬에서 실행하세요.
 
-### 실제 환경에서 확인하지 않은 것
+### 확인한 것과 확인하지 않은 것
 
-아래는 Windows 로컬의 임시 Postgres와 가짜 백엔드로만 개발했고, 실제 서비스에서 실행한 적이 없습니다.
+2026-12-23에 실제 Supabase Free 프로젝트에서 로컬 빌드로 확인했습니다: 마이그레이션 적용, 함수 배포, 익명 로그인, 편지 열기·보내기(사진 포함), 비속어 차단(함수 직접 호출 포함), 테이블 직접 접근 거부, 이미지 읽기 정책, 저장 파일의 `owner`, `owner_id`가 비어 있음, 동시 열기, Email 가입 거부.
 
-- `send-letter` Edge Function(`index.ts`의 타입 검사는 Deno가 아니라 로컬 `tsc`와 설치된 supabase-js 기준입니다)
-- Supabase 익명 로그인과 요청 한도
-- Supabase Storage의 읽기 정책(로컬에서는 흉내 낸 테이블로 검사)
-- 마이그레이션 적용(`db push`)
+확인하지 않은 것:
+
 - GitHub Actions 워크플로와 Pages 배포(DB 테스트의 Linux 실행 포함)
+- 익명 로그인 한도에 실제로 걸리는 상황
+- 저장된 로그인이 만료·폐기된 경우
 
 ## 편지 삭제(운영자)
 
@@ -104,7 +126,7 @@ Actions의 `npm test`가 DB를 띄우지 못해 실패하면, `deploy.yml`의 �
    select id, image_path, created_at, body from public.letters where body like '%찾을 문구%';
    ```
 
-2. `image_path`가 있으면 **Storage → letter-images**에서 같은 이름의 파일을 지웁니다(Storage 파일은 SQL로 지우지 않습니다).
+2. `image_path`가 있으면 **Storage → letter-images**에서 같은 이름의 파일을 지웁니다(Storage 파일은 SQL로 지우지 않습니다). CLI로는 `npx supabase storage rm ss:///letter-images/<image_path> --linked --experimental`입니다.
 3. SQL Editor에서 편지를 지웁니다.
 
    ```sql

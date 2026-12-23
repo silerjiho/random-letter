@@ -1,3 +1,14 @@
 [functions.send-letter]
 # the function checks the access token itself (auth.getUser), and CORS preflight has no token
 verify_jwt = false
+
+# `supabase config push` changes only what is declared here; review with `supabase config diff` first.
+[auth]
+enable_anonymous_sign_ins = true
+
+[auth.rate_limit]
+# per IP address per hour (default 30); coworkers in one office may share an address
+anonymous_users = 200
+
+[auth.email]
+enabled = false

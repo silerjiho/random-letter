@@ -8,3 +8,4 @@ screenshots/
 .claude/
 *.tsbuildinfo
 .vitest/
+supabase/.temp/
