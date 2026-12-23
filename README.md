@@ -6,7 +6,7 @@
 
 - 첫 편지는 그냥 열 수 있고, 이후에는 한 통 보낼 때마다 한 통 더 열 수 있습니다(연 수 < 1 + 보낸 수).
 - 동료가 쓴 편지를 먼저 주고, 없으면 준비된 기본 편지를 줍니다. 동료 편지는 한 사람만 받고, 기본 편지는 같은 사람에게 두 번 가지 않습니다.
-- 신고한 편지는 바로 숨겨지고 기록이 남습니다.
+- 신고하면 바로 숨겨지고 기록이 남습니다. 동료 편지는 완전히 숨기고, 기본 편지는 신고한 사람에게만 숨깁니다.
 
 ## 로컬에서 실행
 
@@ -104,7 +104,7 @@ Actions의 `npm test`가 DB를 띄우지 못해 실패하면, `deploy.yml`의 �
 
 아래는 Windows 로컬의 임시 Postgres와 가짜 백엔드로만 개발했고, 실제 서비스에서 실행한 적이 없습니다.
 
-- `send-letter` Edge Function(`index.ts`는 타입 검사도 하지 않았습니다)
+- `send-letter` Edge Function(`index.ts`의 타입 검사는 Deno가 아니라 로컬 `tsc`와 설치된 supabase-js 기준입니다)
 - Google 로그인과 Before User Created 훅
 - Supabase Storage의 읽기 정책(로컬에서는 흉내 낸 테이블로 검사)
 - 마이그레이션 적용(`db push`)
@@ -123,7 +123,7 @@ join auth.users reporter on reporter.id = r.reporter_id
 order by r.created_at desc;
 ```
 
-잘못 신고된 편지는 `update public.letters set hidden = false where id = '...';`로 되살립니다. 기본 편지도 한 번 신고되면 모두에게 숨겨집니다.
+잘못 신고된 편지는 `update public.letters set hidden = false where id = '...';`로 되살립니다. 기본 편지를 모두에게서 내리려면 `update public.letters set hidden = true where id = '...';`를 실행합니다.
 
 ## 보안 구조
 

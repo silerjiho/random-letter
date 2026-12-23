@@ -148,6 +148,7 @@ begin
     select l.id, l.body, l.image_path, d.delivered_at, l.author_id is null
     from public.deliveries d join public.letters l on l.id = d.letter_id
     where d.recipient_id = uid and not l.hidden
+      and not exists (select 1 from public.reports r where r.letter_id = l.id and r.reporter_id = uid)
     order by d.delivered_at desc;
 end $$;
 
@@ -159,7 +160,8 @@ begin
     raise exception 'not_found' using errcode = 'P0002';
   end if;
   insert into public.reports (letter_id, reporter_id) values (p_letter_id, uid) on conflict do nothing;
-  update public.letters set hidden = true where id = p_letter_id;
+  -- a coworker letter is hidden outright; a default letter only for the reporter (inbox skips it)
+  update public.letters set hidden = true where id = p_letter_id and author_id is not null;
 end $$;
 
 -- Image is readable by the author and by a recipient who has not had it hidden.
@@ -170,7 +172,9 @@ language sql stable security definer set search_path = '' as $$
     where l.image_path = p_path and (
       l.author_id = auth.uid()
       or (not l.hidden and exists (
-        select 1 from public.deliveries d where d.letter_id = l.id and d.recipient_id = auth.uid()))
+        select 1 from public.deliveries d where d.letter_id = l.id and d.recipient_id = auth.uid())
+        and not exists (
+          select 1 from public.reports r where r.letter_id = l.id and r.reporter_id = auth.uid()))
     )
   )
 $$;

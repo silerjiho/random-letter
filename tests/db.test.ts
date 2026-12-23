@@ -223,6 +223,20 @@ describe('report', () => {
     ])
   })
 
+  it('hides a default letter only from the person who reported it', async () => {
+    const [a, b, c] = [await user(), await user(), await user()]
+    await seeds(1)
+    const id = (await open(a)).letter!.id
+    await open(b)
+    await call(a, 'select public.report_letter($1)', [id])
+    expect(await inbox(a)).toHaveLength(0)
+    expect(await inbox(b)).toHaveLength(1)
+    expect((await open(c)).letter?.id).toBe(id)
+    expect((await db.admin.query('select letter_id, reporter_id from public.reports')).rows).toEqual([
+      { letter_id: id, reporter_id: a },
+    ])
+  })
+
   it('only works on a letter you received', async () => {
     const [author, stranger] = [await user(), await user()]
     await write(author)

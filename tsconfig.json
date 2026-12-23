@@ -12,7 +12,8 @@
     "allowImportingTsExtensions": true,
     "noEmit": true,
     "skipLibCheck": true,
+    "paths": { "npm:@supabase/supabase-js@2": ["./node_modules/@supabase/supabase-js"] },
     "types": ["vite/client", "node"]
   },
-  "include": ["src", "dev", "tests", "supabase/functions/_shared", "vite.config.ts"]
+  "include": ["src", "dev", "tests", "supabase/functions", "vite.config.ts"]
 }
