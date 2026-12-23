@@ -115,7 +115,7 @@ Actions의 `npm test`가 DB를 띄우지 못해 실패하면, `deploy.yml`의 �
 SQL Editor에서:
 
 ```sql
-select r.created_at, l.body, l.image_path, author.email as author, reporter.email as reporter
+select r.created_at, r.letter_id, r.reporter_id, l.body, l.image_path, author.email as author, reporter.email as reporter
 from public.reports r
 join public.letters l on l.id = r.letter_id
 left join auth.users author on author.id = l.author_id
@@ -123,7 +123,12 @@ join auth.users reporter on reporter.id = r.reporter_id
 order by r.created_at desc;
 ```
 
-잘못 신고된 편지는 `update public.letters set hidden = false where id = '...';`로 되살립니다. 기본 편지를 모두에게서 내리려면 `update public.letters set hidden = true where id = '...';`를 실행합니다.
+잘못 신고된 편지를 되살리는 방법은 다릅니다.
+
+- 동료 편지: `update public.letters set hidden = false where id = '...';`
+- 기본 편지(신고한 사람에게만 숨겨진 상태): `delete from public.reports where letter_id = '...' and reporter_id = '...';`
+
+기본 편지를 모두에게서 내리려면 `update public.letters set hidden = true where id = '...';`를 실행합니다.
 
 ## 보안 구조
 
