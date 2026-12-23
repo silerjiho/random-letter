@@ -95,6 +95,20 @@ npm run load-private   # private/load.sql 생성
 - 회사 계정으로 로그인 → 편지 열기 → 사진 붙여 보내기 → 다른 계정으로 받기 → 신고
 - 다른 도메인 계정은 로그인이 거부되는지
 - 비속어가 막히는지
+- 저장된 이미지에 업로더가 남지 않는지(`owner`, `owner_id`가 비어 있어야 합니다):
+  `select name, owner, owner_id from storage.objects where bucket_id = 'letter-images';`
+
+Actions의 `npm test`가 DB를 띄우지 못해 실패하면, `deploy.yml`의 해당 줄을 `npx vitest run tests/profanity.test.ts tests/send.test.ts`로 바꾸고 DB 테스트는 로컬에서 실행하세요.
+
+### 실제 환경에서 확인하지 않은 것
+
+아래는 Windows 로컬의 임시 Postgres와 가짜 백엔드로만 개발했고, 실제 서비스에서 실행한 적이 없습니다.
+
+- `send-letter` Edge Function(`index.ts`는 타입 검사도 하지 않았습니다)
+- Google 로그인과 Before User Created 훅
+- Supabase Storage의 읽기 정책(로컬에서는 흉내 낸 테이블로 검사)
+- 마이그레이션 적용(`db push`)
+- GitHub Actions 워크플로와 Pages 배포(DB 테스트의 Linux 실행 포함)
 
 ## 신고 확인(운영자)
 
