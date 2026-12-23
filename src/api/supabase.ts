@@ -13,7 +13,8 @@ export function supabaseApi(url: string, anonKey: string): Api {
 
   const signIn = async () => {
     const { data, error } = await client.auth.getSession()
-    // never replace a stored user just because refreshing it failed: that would lose their letters
+    // Offline or a server error keeps the stored session and reports an error: retry, do not replace the user.
+    // A session the server has rejected is dropped by supabase-js, and a new user is created below.
     if (error) throw new Error('connect')
     if (data.session) return
     if ((await client.auth.signInAnonymously()).error) throw new Error('connect')
