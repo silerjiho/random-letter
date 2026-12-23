@@ -1,12 +1,19 @@
 /* Colors, fonts, spacing and radius: change the look here. */
 :root {
+  color-scheme: light;
   --bg: #fdfdfb;
-  --surface: #fff;
+  --surface: #ffffff;
   --ink: #1c1c1c;
   --soft: #6d6b66;
   --line: #e4e3de;
   --red: #d8433f;
   --danger: #b4231f;
+  --focus: #d8433f;
+  --stamp-paper: #ffffff;
+  --shadow: #0004;
+  --stamp-shadow: #0005;
+  --ground: #0001;
+  --backdrop: #000a;
   --font-hand: 'Nanum Pen Script', cursive;
   --font-ui: 'IBM Plex Sans KR', sans-serif;
   --space-1: 0.5rem;
@@ -18,4 +25,20 @@
   --column: 32rem;
   --page: 46rem;
   --hand-line: 2.55rem;
+}
+
+/* the same desk with the lights off; the red stamp and photos stay as they are */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #171614;
+  --surface: #22201d;
+  --ink: #ebe7dd;
+  --soft: #aba79d;
+  --line: #4b473f;
+  --danger: #ff9c94;
+  --focus: #ff8a80;
+  --shadow: #000a;
+  --stamp-shadow: #000a;
+  --ground: #0006;
+  --backdrop: #000d;
 }

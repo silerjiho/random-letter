@@ -9,5 +9,6 @@ export default tseslint.config(
   ...tseslint.configs.recommended,
   { files: ['**/*.tsx'], ...a11y.flatConfigs.recommended },
   { files: ['src/**/*.{ts,tsx}'], ...hooks.configs.flat['recommended-latest'] },
+  { files: ['public/**'], languageOptions: { globals: { window: 'readonly', document: 'readonly' } } },
   { files: ['scripts/**'], languageOptions: { globals: { console: 'readonly', URL: 'readonly' } } },
 )

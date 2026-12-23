@@ -24,7 +24,7 @@ a {
   text-underline-offset: 0.25em;
 }
 :focus-visible {
-  outline: 2px solid var(--red);
+  outline: 2px solid var(--focus);
   outline-offset: 3px;
 }
 
@@ -47,6 +47,28 @@ nav {
 nav a[aria-current='page'] {
   color: var(--ink);
   font-weight: 600;
+}
+.theme-toggle {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+}
+.theme-toggle svg {
+  width: 1.4rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linejoin: round;
+}
+.theme-toggle[aria-pressed='true'] svg {
+  fill: currentColor;
 }
 .brand {
   font-size: 2rem;
@@ -161,7 +183,7 @@ textarea {
   cursor: pointer;
 }
 .file:focus-within {
-  outline: 2px solid var(--red);
+  outline: 2px solid var(--focus);
   outline-offset: 3px;
 }
 .attached {
@@ -179,7 +201,7 @@ textarea {
 .letter {
   margin: var(--space-3) 0 0;
   padding: var(--space-3) 2rem var(--space-2);
-  box-shadow: 0 1.2rem 2rem -1.4rem #0004;
+  box-shadow: 0 1.2rem 2rem -1.4rem var(--shadow);
   rotate: -0.7deg;
 }
 .letter > p {
@@ -198,11 +220,11 @@ textarea {
 /* perforated postage stamp */
 .stamp-shadow {
   margin-left: auto;
-  filter: drop-shadow(0 1px 2px #0005);
+  filter: drop-shadow(0 1px 2px var(--stamp-shadow));
   rotate: 3deg;
 }
 .stamp-shadow:focus-within {
-  outline: 2px solid var(--red);
+  outline: 2px solid var(--focus);
 }
 .stamp {
   --hole: 1.25rem;
@@ -211,7 +233,7 @@ textarea {
   height: 8.75rem;
   padding: 0.8rem;
   border: 0;
-  background: var(--surface);
+  background: var(--stamp-paper);
   cursor: zoom-in;
   mask:
     linear-gradient(#000 0 0) center / calc(100% - var(--hole)) calc(100% - var(--hole)) no-repeat,
@@ -225,13 +247,15 @@ textarea {
 }
 dialog {
   border: 0;
+  background: var(--surface);
+  color: var(--ink);
   border-radius: var(--radius);
   padding: var(--space-2);
   text-align: center;
   max-width: min(92vw, 60rem);
 }
 dialog::backdrop {
-  background: #000a;
+  background: var(--backdrop);
 }
 dialog img {
   display: block;
@@ -280,7 +304,7 @@ button.envelope-button:disabled {
   opacity: 0;
 }
 .shadow {
-  fill: #0001;
+  fill: var(--ground);
 }
 .seal-paper {
   fill: var(--red);
@@ -294,7 +318,7 @@ button.envelope-button:disabled {
 }
 .seal-mark {
   fill: none;
-  stroke: var(--surface);
+  stroke: var(--stamp-paper);
   stroke-width: 2;
   stroke-linecap: round;
 }

@@ -3,6 +3,7 @@ import type { Api, Letter } from './api/types.ts'
 import { message } from './messages.ts'
 import { LetterCard } from './screens/LetterCard.tsx'
 import { Opener } from './screens/Opener.tsx'
+import { ThemeToggle } from './screens/ThemeToggle.tsx'
 import { Writer } from './screens/Writer.tsx'
 
 // hash routes: refresh works on GitHub Pages without server rewrites
@@ -44,18 +45,24 @@ export function App({ api }: { api: Api }) {
 
   if (!data) {
     return (
-      <main className="column center">
-        {error ? (
-          <>
-            <p role="alert">{error}</p>
-            <button type="button" className="button" onClick={load}>
-              다시 시도
-            </button>
-          </>
-        ) : (
-          <p role="status">불러오는 중이에요.</p>
-        )}
-      </main>
+      <>
+        <header>
+          <span className="brand hand">랜덤 편지</span>
+          <ThemeToggle />
+        </header>
+        <main className="column center">
+          {error ? (
+            <>
+              <p role="alert">{error}</p>
+              <button type="button" className="button" onClick={load}>
+                다시 시도
+              </button>
+            </>
+          ) : (
+            <p role="status">불러오는 중이에요.</p>
+          )}
+        </main>
+      </>
     )
   }
 
@@ -69,6 +76,7 @@ export function App({ api }: { api: Api }) {
           <a href="#/inbox" aria-current={route === 'inbox' ? 'page' : undefined}>
             받은 편지 {data.letters.length}
           </a>
+          <ThemeToggle />
         </nav>
       </header>
       <main className="column">
