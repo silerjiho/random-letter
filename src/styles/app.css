@@ -70,6 +70,23 @@ nav a[aria-current='page'] {
 .theme-toggle[aria-pressed='true'] svg {
   fill: currentColor;
 }
+/* the new theme grows as a circle from the moon button (see theme.ts) */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-new(root) {
+  animation: spread 0.5s ease-in-out both;
+}
+@keyframes spread {
+  from {
+    clip-path: circle(0 at var(--spread-x) var(--spread-y));
+  }
+  to {
+    clip-path: circle(var(--spread-radius) at var(--spread-x) var(--spread-y));
+  }
+}
 .brand {
   font-size: 2rem;
   text-decoration: none;

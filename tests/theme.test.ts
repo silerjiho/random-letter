@@ -6,10 +6,11 @@ import { describe, expect, it } from 'vitest'
 const read = (file: string) => fs.readFileSync(path.resolve(import.meta.dirname, '..', file), 'utf8')
 
 /** Runs public/theme.js against a fake page and returns the theme it picked. */
-function themeFor(deviceDark: boolean, storage: 'blocked' | string | null) {
+function themeFor(storage: 'blocked' | string | null) {
   const root = { dataset: {} as Record<string, string> }
   const window = {
-    matchMedia: () => ({ matches: deviceDark, addEventListener: () => {} }),
+    // a dark device must make no difference
+    matchMedia: () => ({ matches: true }),
     get localStorage() {
       if (storage === 'blocked') throw new Error('SecurityError')
       return { getItem: () => storage }
@@ -20,21 +21,17 @@ function themeFor(deviceDark: boolean, storage: 'blocked' | string | null) {
 }
 
 describe('first theme', () => {
-  it('follows the device', () => {
-    expect(themeFor(true, null)).toBe('dark')
-    expect(themeFor(false, null)).toBe('light')
+  it('is light on a first visit, even on a dark device', () => {
+    expect(themeFor(null)).toBe('light')
   })
 
-  it('prefers the saved choice', () => {
-    expect(themeFor(true, 'light')).toBe('light')
-    expect(themeFor(false, 'dark')).toBe('dark')
+  it('keeps the saved choice', () => {
+    expect(themeFor('dark')).toBe('dark')
+    expect(themeFor('light')).toBe('light')
   })
 
-  it('falls back to the device when storage is broken or blocked', () => {
-    expect(themeFor(true, 'purple')).toBe('dark')
-    expect(themeFor(false, '{')).toBe('light')
-    expect(themeFor(true, 'blocked')).toBe('dark')
-    expect(themeFor(false, 'blocked')).toBe('light')
+  it('is light when storage is broken or blocked', () => {
+    for (const storage of ['purple', '{', 'blocked']) expect(themeFor(storage)).toBe('light')
   })
 })
 
