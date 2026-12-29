@@ -17,21 +17,25 @@ export function Opener({ api, letters, remaining, onChange }: Props) {
   // true only while the arrival motion is still to run; a class left on would replay it after every inbox visit
   const [arriving, setArriving] = useState(false)
   const view = useRef<HTMLDivElement>(null)
+  const pressed = useRef(false) // focus follows a press, not a page load
 
   // a letter delivered to a page that was reloaded before showing it appears as it is, with no motion
   const missed = letter || opening ? null : unshown(letters)
   if (missed) setLetter(missed)
 
   useEffect(() => {
-    if (!letter) return
-    view.current?.focus({ preventScroll: true })
-    if (!arriving) shown()
+    if (letter && pressed.current) view.current?.focus({ preventScroll: true })
+  }, [letter])
+
+  useEffect(() => {
+    if (letter && !arriving) shown()
   }, [letter, arriving])
 
   const open = async () => {
     setOpening(true)
     setError('')
     startOpening(letters)
+    pressed.current = true
     try {
       const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
       const [result] = await Promise.all([api.open(), new Promise((r) => setTimeout(r, still ? 0 : OPEN_MS))])
