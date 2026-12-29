@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { Api, Letter } from './api/types.ts'
 import { message } from './messages.ts'
+import { BrandLink } from './screens/BrandLink.tsx'
 import { InboxToggle } from './screens/InboxToggle.tsx'
 import { LetterCard } from './screens/LetterCard.tsx'
 import { Opener } from './screens/Opener.tsx'
@@ -21,6 +22,7 @@ export function App({ api }: { api: Api }) {
   const route = useRoute()
   const [data, setData] = useState<Data | null>(null)
   const [error, setError] = useState('')
+  const inboxTitle = useRef<HTMLHeadingElement>(null)
   const [sends, setSends] = useState(0) // 0 hides the toast
   const closeToast = useCallback(() => setSends(0), [])
 
@@ -43,13 +45,15 @@ export function App({ api }: { api: Api }) {
 
   useEffect(() => {
     document.title = route === 'inbox' ? '받은 편지 - 랜덤 편지' : '랜덤 편지'
-  }, [route])
+    // the header toggle keeps focus, so the same key press closes the inbox again
+    if (!document.activeElement?.hasAttribute('aria-expanded')) inboxTitle.current?.focus()
+  }, [route, data !== null]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!data) {
     return (
       <>
         <header>
-          <span className="brand hand">랜덤 편지</span>
+          <BrandLink />
           <ThemeToggle />
         </header>
         <main className="column center">
@@ -71,9 +75,7 @@ export function App({ api }: { api: Api }) {
   return (
     <>
       <header>
-        <a className="brand hand" href="#/">
-          랜덤 편지
-        </a>
+        <BrandLink />
         <nav aria-label="주 메뉴">
           <InboxToggle open={route === 'inbox'} count={data.letters.length} />
           <ThemeToggle />
@@ -94,7 +96,7 @@ export function App({ api }: { api: Api }) {
         </div>
         {route === 'inbox' && (
           <section aria-labelledby="inbox-title">
-            <h1 id="inbox-title" className="hand title center">
+            <h1 id="inbox-title" ref={inboxTitle} tabIndex={-1} className="hand title center">
               받은 편지
             </h1>
             <p className="soft center">받은 편지 목록은 이 브라우저에만 남아요.</p>
