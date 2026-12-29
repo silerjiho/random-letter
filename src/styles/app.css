@@ -44,7 +44,7 @@ nav {
   gap: var(--space-2);
   color: var(--soft);
 }
-nav a[aria-current='page'] {
+nav a[aria-expanded='true'] {
   color: var(--ink);
   font-weight: 600;
 }
@@ -122,9 +122,25 @@ h2.hand {
 [role='alert'] {
   color: var(--danger);
 }
-.note {
-  font-size: 0.9rem;
+.send {
   margin-top: var(--space-2);
+}
+.toast {
+  position: fixed;
+  top: var(--space-2);
+  left: 0;
+  right: 0;
+  margin: 0;
+  text-align: center;
+  pointer-events: none;
+}
+.toast span {
+  display: inline-block;
+  padding: 0.7rem 1.4rem;
+  border-radius: var(--radius-pill);
+  background: var(--ink);
+  color: var(--surface);
+  box-shadow: 0 0.6rem 1.4rem -0.6rem var(--shadow);
 }
 .visually-hidden {
   position: absolute;
@@ -353,7 +369,8 @@ button.envelope-button:disabled {
   .opening .slip {
     animation: come-out 0.4s 0.4s forwards ease-out;
   }
-  .arrived {
+  .arrived,
+  .toast span {
     animation: arrive 0.45s ease-out;
   }
 }

@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 import type { Api, Letter } from './api/types.ts'
 import { message } from './messages.ts'
+import { InboxToggle } from './screens/InboxToggle.tsx'
 import { LetterCard } from './screens/LetterCard.tsx'
 import { Opener } from './screens/Opener.tsx'
 import { ThemeToggle } from './screens/ThemeToggle.tsx'
+import { Toast } from './screens/Toast.tsx'
 import { Writer } from './screens/Writer.tsx'
 
 // hash routes: refresh works on GitHub Pages without server rewrites
@@ -19,7 +21,8 @@ export function App({ api }: { api: Api }) {
   const route = useRoute()
   const [data, setData] = useState<Data | null>(null)
   const [error, setError] = useState('')
-  const inboxTitle = useRef<HTMLHeadingElement>(null)
+  const [sends, setSends] = useState(0) // 0 hides the toast
+  const closeToast = useCallback(() => setSends(0), [])
 
   const load = useCallback(async () => {
     setError('')
@@ -40,8 +43,7 @@ export function App({ api }: { api: Api }) {
 
   useEffect(() => {
     document.title = route === 'inbox' ? '받은 편지 - 랜덤 편지' : '랜덤 편지'
-    inboxTitle.current?.focus()
-  }, [route, data !== null]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [route])
 
   if (!data) {
     return (
@@ -73,9 +75,7 @@ export function App({ api }: { api: Api }) {
           랜덤 편지
         </a>
         <nav aria-label="주 메뉴">
-          <a href="#/inbox" aria-current={route === 'inbox' ? 'page' : undefined}>
-            받은 편지 {data.letters.length}
-          </a>
+          <InboxToggle open={route === 'inbox'} count={data.letters.length} />
           <ThemeToggle />
         </nav>
       </header>
@@ -84,11 +84,17 @@ export function App({ api }: { api: Api }) {
         {/* home stays mounted so a half-written letter survives a visit to the inbox */}
         <div hidden={route !== 'home'}>
           <Opener api={api} remaining={data.remaining} onChange={load} />
-          <Writer api={api} onSent={load} />
+          <Writer
+            api={api}
+            onSent={() => {
+              setSends((n) => n + 1)
+              return load()
+            }}
+          />
         </div>
         {route === 'inbox' && (
           <section aria-labelledby="inbox-title">
-            <h1 id="inbox-title" ref={inboxTitle} tabIndex={-1} className="hand title center">
+            <h1 id="inbox-title" className="hand title center">
               받은 편지
             </h1>
             <p className="soft center">받은 편지 목록은 이 브라우저에만 남아요.</p>
@@ -103,6 +109,8 @@ export function App({ api }: { api: Api }) {
           </section>
         )}
       </main>
+      {/* outside main, so it shows even if the inbox is opened while a letter is on its way */}
+      <Toast sends={sends} onClose={closeToast} />
     </>
   )
 }

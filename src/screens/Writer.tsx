@@ -9,7 +9,6 @@ export function Writer({ api, onSent }: { api: Api; onSent: () => Promise<void> 
   const [photo, setPhoto] = useState<{ blob: Blob; url: string } | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const [sent, setSent] = useState(false)
   const length = [...body].length
 
   useEffect(() => () => void (photo && URL.revokeObjectURL(photo.url)), [photo])
@@ -33,7 +32,6 @@ export function Writer({ api, onSent }: { api: Api; onSent: () => Promise<void> 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault()
     setError('')
-    setSent(false)
     if (!body.trim()) return setError(message(new Error('empty')))
     if (length > MAX_BODY) return setError(message(new Error('too_long')))
     setBusy(true)
@@ -41,7 +39,6 @@ export function Writer({ api, onSent }: { api: Api; onSent: () => Promise<void> 
       await api.send(body, photo?.blob ?? null)
       setBody('')
       setPhoto(null)
-      setSent(true)
       await onSent()
     } catch (caught) {
       // the text stays so the writer can fix it
@@ -67,11 +64,8 @@ export function Writer({ api, onSent }: { api: Api; onSent: () => Promise<void> 
             className="hand"
             rows={5}
             value={body}
-            onChange={(e) => {
-              setBody(e.target.value)
-              setSent(false)
-            }}
-            aria-describedby="count anonymity"
+            onChange={(e) => setBody(e.target.value)}
+            aria-describedby="count"
             aria-invalid={length > MAX_BODY}
           />
           {photo && (
@@ -92,14 +86,8 @@ export function Writer({ api, onSent }: { api: Api; onSent: () => Promise<void> 
             </span>
           </div>
         </div>
-        <p id="anonymity" className="soft note">
-          이름 없이 전달돼요. 회사 기밀이나 개인정보는 적지 말아 주세요.
-        </p>
         {error && <p role="alert">{error}</p>}
-        <p role="status" className="center">
-          {sent && '편지를 보냈어요. 마음을 나눠 줘서 고마워요.'}
-        </p>
-        <p className="center">
+        <p className="center send">
           <button className="button" disabled={busy}>
             편지 보내기
           </button>
