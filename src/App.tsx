@@ -85,7 +85,7 @@ export function App({ api }: { api: Api }) {
         {error && <p role="alert">{error}</p>}
         {/* home stays mounted so a half-written letter survives a visit to the inbox */}
         <div hidden={route !== 'home'}>
-          <Opener api={api} remaining={data.remaining} onChange={load} />
+          <Opener api={api} letters={data.letters} remaining={data.remaining} onChange={load} />
           <Writer
             api={api}
             onSent={() => {
